@@ -1,8 +1,21 @@
-# 海康 USB 相机采集台 · 首版
+# 海康 USB 相机采集台
 
 启动后自动连接相机、恢复画面参数并显示预览。点击一次“开始录制”，再点击“停止并保存”，得到一个 **H.265/MKV 视频**，采集信息汇总到同目录的 **recordings.csv**。
 
 面向 Ubuntu 带屏工控机和 MV-CT032G-104UC01-PRO USB 工业相机。程序通过海康官方 MVS SDK 读取型号、全幅分辨率和最高帧率，不把设计阶段的 2048×1536 / 104.8 fps 写死为设备规格。
+
+## 安装与日常启动
+
+**从零部署请阅读 [详细安装使用教程](INSTALL_USAGE.md)**：包含 conda `recording`、MVS 安装、USB 3.x 排查、正式/测试模式、视频保存、3 帧容错、自启动和升级验证。
+
+本机已安装环境的日常启动方式（正常全幅模式，无需激活 conda）：
+
+```bash
+RECORDER_PYTHON=/home/wangjr/miniconda3/envs/recording/bin/python \
+bash /home/wangjr/projects/ubantu_auto_recording/scripts/run.sh
+```
+
+其他电脑请按教程替换解释器和项目路径。程序不会自动录制。
 
 ## 先用演示相机试操作
 
@@ -74,7 +87,7 @@ python -m slicing_recorder --low-bandwidth-test --serial DB2982883 \
 
 “恢复上次设置”会撤销未应用的本地编辑，并重新应用已保存的参数。自动曝光/增益/白平衡开启时，相应手动值不可编辑。为便于批次比较，建议调好画面后使用手动固定参数。
 
-程序固定采用全幅、8 位 Bayer（设备支持时）和设备帧率节点的最大值；同时恢复支持的 Binning/Decimation 节点，不继承旧的缩采样。预览默认刷新 25 fps，录制独立处理所有接收帧。取消“适应窗口”可按原始比例滚动查看。
+正常模式采用全幅、8 位 Bayer（设备支持时）和设备帧率节点的最大值；同时恢复支持的 Binning/Decimation 节点，不继承旧的缩采样。预览默认刷新 25 fps，录制独立处理所有接收帧。取消“适应窗口”可按原始比例滚动查看。
 
 界面区分“设置上限”“设备回读”和实测“实际采集 / fps”。曝光过长、USB 带宽不足或主机处理不足都可能让实际帧率低于上限；程序不会为了追帧率自动缩短曝光、缩小画面或补帧。长曝光影响出图时，也可能触发连续 3 秒无图像的超时保护。
 
@@ -124,11 +137,11 @@ CSV 为 UTF-8 BOM，便于 Excel 打开；表头使用固定英文名。每次�
 | 字段 | 含义 |
 |---|---|
 | `recording_id`, `video_file` | 该次采集的唯一标识、相对视频文件名 |
-| `requested_at` | 点击开始后建立任务的时间，包含编码器准备前的等待 |
+| `requested_at` | 编码器准备完成后建立 CSV 任务行的主机时间，不是点击开始按钮的时刻 |
 | `start_time`, `end_time` | 首个接收并进入录制队列的帧的主机时间、停止接收录制帧的主机时间；含毫秒及本机时区，结束时间不包含编码收尾 |
 | `camera_model`, `camera_serial` | 设备读取的型号、序列号 |
-| `width`, `height`, `pixel_format` | 实际全幅宽高、相机源像素格式，如 BayerGR8 |
-| `target_fps`, `camera_fps_readback` | 全幅帧率设置上限、开始录制时设备结果帧率读回值；无结果节点时后者为帧率设置值 |
+| `width`, `height`, `pixel_format` | 实际采集宽高（测试模式为 ROI）、相机源像素格式，如 BayerGR8 |
+| `target_fps`, `camera_fps_readback` | 帧率节点允许上限、开始录制时设备结果帧率读回值；前者不是实测 fps，在低带宽模式也不是 1 fps 目标值；无结果节点时后者为帧率设置值 |
 | `exposure_us`, `exposure_auto` | 开始录制边界读取的曝光微秒值、自动模式 |
 | `gain_db`, `gain_auto` | 同一边界的增益、自动模式 |
 | `white_balance` | 自动模式和可读取的 R/G/B 原生比例，存放在一个 CSV 单元格内 |
@@ -171,7 +184,7 @@ python scripts/benchmark.py --width 2048 --height 1536 --fps 104.8 \
   --frames 300 --samples 3 --codec auto --output benchmark-output
 ```
 
-基准记录硬件/软件环境、三次吞吐与波动、实际编码器、文件大小，逐个解码校验帧数和时间跨度。它测量合成 RGB 到编码写盘，不包含 USB、Bayer 转换或真实场景压缩难度；首版测试记录见 [VALIDATION.md](VALIDATION.md)。
+基准记录硬件/软件环境、三次吞吐与波动、实际编码器、文件大小，逐个解码校验帧数和时间跨度。它测量合成 RGB 到编码写盘，不包含 USB、Bayer 转换或真实场景压缩难度；分阶段测试记录见 [VALIDATION.md](VALIDATION.md)。
 
 部署到工控机后，请完成三项现场验收：
 

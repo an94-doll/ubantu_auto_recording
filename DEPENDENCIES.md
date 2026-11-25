@@ -2,7 +2,7 @@
 
 ## Python 环境
 
-建议 Ubuntu 22.04/24.04 x86_64、Python 3.10–3.12，使用项目独立虚拟环境。现场 Ubuntu 版本尚待确认；ARM/Jetson 不属于本次部署验证范围。
+建议 Ubuntu 22.04/24.04 x86_64、Python 3.10–3.12，使用项目独立虚拟环境。本机已核实为 Ubuntu 22.04.5 x86_64；24.04 与 ARM/Jetson 未在本次发布中验证。推荐 conda `recording`，从零安装步骤见 [INSTALL_USAGE.md](INSTALL_USAGE.md)。
 
 | 依赖 | 范围 | 用途 |
 |---|---|---|
@@ -13,7 +13,7 @@
 
 安装命令：`python -m pip install -r requirements.txt`。测试使用标准库 `unittest`，无需 pytest、OpenCV 或 ROS。PyAV 二进制 wheel 自带其 FFmpeg 库；应用本身不调用系统 `ffmpeg` 命令。
 
-本轮开发验证版本：Python 3.12.14、NumPy 2.5.4、PySide6 6.12.0、PyAV 19.0.2（Windows x86_64）。版本范围方便 Ubuntu 安装，目标机仍需按 README 验收。
+本次 Ubuntu 发布检查版本：Python 3.12.14、NumPy 2.5.4、PySide6 6.12.0、PyAV 19.0.2，均位于 conda `recording` 环境。新部署仍需按教程完成实际录制验收。
 
 ## Ubuntu 桌面库
 
