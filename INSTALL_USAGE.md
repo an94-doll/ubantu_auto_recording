@@ -58,6 +58,43 @@ python -m pip install -i https://pypi.tuna.tsinghua.edu.cn/simple -r requirement
 conda install -n recording -c conda-forge xcb-util-cursor
 ```
 
+### 现场已有 PyAV 12.3.0：用隔离环境验证 VAAPI
+
+如果系统 FFmpeg 已用 `/dev/dri/renderD128` 完成 H.265 编码，保留原来的
+`recording` 环境和系统 FFmpeg。以下操作在**实际采集电脑、项目根目录**执行。
+使用 Python 3.12 和带 FFmpeg 库的 [PyAV 官方 wheel](https://pyav.basswood.io/docs/stable/overview/installation.html)，无需安装系统 FFmpeg 开发包：
+
+```bash
+conda create -n recording-vaapi python=3.12 pip -y
+conda activate recording-vaapi
+python -m pip install --upgrade pip
+python -m pip install --only-binary=:all: "av==19.0.2" -r requirements.txt
+python -m pip check
+python scripts/probe_vaapi.py
+```
+
+首次创建后，再次测试只需激活环境并运行最后一条命令。探测不连接相机、不写视频，
+用已知可行的设备节点和 1920×1080、30 fps、QP 24 参数，在内存中编码并解码 3 帧。
+`PASS` 表示这个 Python 环境可走显式 VAAPI 路径，不代表全幅实时吞吐或 GUI 已通过。
+当前 GUI 未提供独立 VAAPI 选项；自动模式自行探测设备，实际编码器请核对 CSV 的
+`encoder`，不能把 `libx265` 当成硬编成功。
+
+- **没有匹配 wheel**：不要取消 `--only-binary` 强行源码编译；保留 pip 指出的包名，附上
+  `python -V`、`uname -m`、`ldd --version | head -1` 和使用的软件源。
+- **探测失败**：保留从 Python 路径到最后异常的完整输出，与同一用户下成功的 FFmpeg 命令对照。其他设备节点可作为脚本的第一个参数传入。
+- **回到原环境**：`conda activate recording`。本步骤不会修改自启动项、录制参数或生产环境。
+
+若出现 `UnknownCodecError: hevc_vaapi`，说明当前 PyAV 加载的库未提供该编码器；
+换设备路径或调整 QP 不能解决。可单独测试 conda-forge 的 PyAV/FFmpeg 构建：
+
+```bash
+conda create -n recording-vaapi-cf --override-channels -c conda-forge python=3.12 "av>=18,<20" ffmpeg numpy pyside6
+conda activate recording-vaapi-cf
+python scripts/probe_vaapi.py
+```
+
+是否支持 VAAPI 仍以同一探测结果为准。
+
 ### 可选：使用 .venv 而非 conda
 
 两种方案选择一种即可。已有 `.venv` 的用户仍可沿用原方式：
